@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+  <UseWPF>true</UseWPF>
+  <OutputType>WinExe</OutputType>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+ </PropertyGroup>
+ <ItemGroup><PackageReference Include="System.IO.Ports" Version="8.0.0"/></ItemGroup>
+ <ItemGroup>
+  <EmbeddedResource Include="eyes.bin" LogicalName="eyes.bin"/>
+  <None Include="../src/OliEyes-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/>
+ </ItemGroup>
+</Project>

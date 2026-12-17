@@ -1,0 +1,7 @@
+.pio/
+.pioenv/
+bin/
+obj/
+dist/
+/Robolivier-ESP32.bin
+/*.msix
