@@ -1,13 +1,20 @@
 #include <Arduino.h>
+#include <esp_gap_bt_api.h>
 #include <BluetoothSerial.h>
-#include <Adafruit_SSD1306.h>
+#include <Adafruit_SH110X.h>
 #include <ESP32Servo.h>
 #include "Animation.h"
 
-constexpr int SDA_PIN=21, SCL_PIN=22, HEAD=18, ARMS=19, HEIGHT=64, ADDRESS=0x3C;
+constexpr int SDA_PIN=21, SCL_PIN=22, HEAD=25, ARMS=26, HEIGHT=64, ADDRESS=0x3C;
+constexpr int HEAD_LEFT_US=1100, HEAD_CENTER_US=1500, HEAD_RIGHT_US=1900;
 BluetoothSerial bt;
-Adafruit_SSD1306 oled(128,HEIGHT,&Wire,-1);
+Adafruit_SH1106G oled(128,HEIGHT,&Wire,-1);
 Servo head,arms;
+
+int headPulse(int position){
+  // The desktop control defaults to a travel range of 60 to 120.
+  return HEAD_CENTER_US + (constrain(position,60,120)-90)*(HEAD_RIGHT_US-HEAD_LEFT_US)/60;
+}
 bool screen;
 int face=0, angle=90, target=90, neutral=1500;
 uint32_t stopAt, lastFrame, lastMove;
@@ -77,8 +84,8 @@ void command(char *line,Stream &port){
   expression(f);
   target=h;
   if(!head.attached()){
-    head.attach(HEAD,1000,2000);
-    head.write(angle);
+    head.attach(HEAD,HEAD_LEFT_US,HEAD_RIGHT_US);
+    head.writeMicroseconds(headPulse(angle));
   }
   neutral=n;
   if(!arms.attached()) arms.attach(ARMS,1000,2000);
@@ -104,19 +111,54 @@ struct Reader{
   }
 } usb,radio;
 
+void drawBluetooth(){
+  oled.clearDisplay();
+  for(int dx=-1;dx<=1;dx++){
+    oled.drawLine(64+dx,8,64+dx,56,SH110X_WHITE);
+    oled.drawLine(64+dx,8,78+dx,21,SH110X_WHITE);
+    oled.drawLine(78+dx,21,50+dx,43,SH110X_WHITE);
+    oled.drawLine(50+dx,21,78+dx,43,SH110X_WHITE);
+    oled.drawLine(78+dx,43,64+dx,56,SH110X_WHITE);
+  }
+  oled.display();
+}
+
 void draw(uint32_t now){
+  static bool connected=false;
+  static bool showingLogo=false;
+  static uint32_t connectedAt=0;
+  bool client=bt.hasClient();
+  if(client!=connected){
+    connected=client;
+    showingLogo=client;
+    connectedAt=now;
+    if(client)drawBluetooth();
+  }
+  if(showingLogo && now-connectedAt<1500)return;
+  showingLogo=false;
   uint32_t elapsed=now-started;
   if(face==8 && elapsed>=6000)expression(2);
   if((face==9 || face==20) && elapsed>=6000)expression(0);
   canvas.frame(face,now-started<0x80000000u?now-started:0);
+  // Mark the whole display dirty before copying the frame directly.
+  oled.clearDisplay();
   memcpy(oled.getBuffer(),canvas.bits,sizeof canvas.bits);
   oled.display();
 }
 void setup(){
   Serial.begin(115200);
   Wire.begin(SDA_PIN,SCL_PIN);
-  screen=oled.begin(SSD1306_SWITCHCAPVCC,ADDRESS,true,false);
-  bt.begin("Robolivier");
+  screen=oled.begin(ADDRESS);
+  bt.onAuthComplete([](bool success){
+    Serial.println(success?"BT AUTH OK":"BT AUTH FAILED");
+  });
+  if(!bt.begin("Robolivier")){
+    Serial.println("BT INIT FAILED");
+    return;
+  }
+  esp_bt_pin_code_t pin={'1','2','3','4'};
+  esp_err_t result=esp_bt_gap_set_pin(ESP_BT_PIN_TYPE_FIXED,4,pin);
+  Serial.printf("BT PIN CONFIG %s\n",esp_err_to_name(result));
 }
 void loop(){
   usb.poll(Serial);
@@ -126,12 +168,13 @@ void loop(){
   if(now-lastMove>=18 && angle!=target){
     lastMove=now;
     angle+=target>angle?1:-1;
-    head.write(angle);
+    head.writeMicroseconds(headPulse(angle));
   }
   if(autonomous && int32_t(now-idleAfter)>=0) spontaneous();
-  if(screen && now-lastFrame>=40){
+  if(now-lastFrame>=40){
     lastFrame=now;
-    draw(now);
+
+    if(screen)draw(now);
   }
   delay(1);
 }

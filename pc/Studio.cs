@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-record Step(int Face,int Head,int Speed,int Pulse,int Ms);
+record Step(int Face,int Head,int Speed,int Pulse,int Ms,bool ManualHead=false);
 record Temper(string Name,int Interval,int[] Weights){
     public static readonly int[] Options=[0,5,1,21,7,18];
     public static Temper[] Presets()=>[
@@ -95,7 +95,7 @@ partial class PanelWindow {
         int id=shown.Face;
         string mode=simulated?"Aperçu PC":port==null?"Simulation":"Robot";
         timeline.Text=$"{mode}   ·   {faces[id]}"+(queue.Length>0?$"\nÉtape {index+1} / {queue.Length}":"")+
-            $"\nTête {cfg.Rotation(shown.Head):+0;-0;0}°   ·   Bras {(now<armEnd?shown.Speed:0)} %";
+            $"\nTête {cfg.Rotation(shown.Head,shownManual):+0;-0;0}°   ·   Bras {(now<armEnd?shown.Speed:0)} %";
     }
     void Cancel(){
         queue=[];until=0;simulated=false;ambient=false;ambientDue=0;
@@ -122,7 +122,7 @@ partial class PanelWindow {
             return;
         }
         var s=queue[index];
-        Show(new(title,s.Face,s.Head,s.Speed,s.Pulse),simulated);
+        Show(new(title,s.Face,s.Head,s.Speed,s.Pulse),simulated,s.ManualHead);
         until=s.Ms==0?0:start+s.Ms;
         if(s.Ms==0 && !simulated)queue=[];
     }
@@ -167,6 +167,15 @@ partial class PanelWindow {
         host.Children.Add(Choice(cfg.Profiles.Select(p=>p.Name).ToArray(),cfg.Profile,RefreshProfile));
         host.Children.Add(detail);RefreshProfile(cfg.Profile);
     }
+    bool CanCreateScenario(string name)=>name.Length>0 &&
+        !cfg.Rules.Any(r=>r.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
+
+    int CreateScenario(string name,int? duplicate=null){
+        cfg.Rules=[..cfg.Rules,new(name,0,90)];
+        cfg.Tracks.Add(duplicate is int i?[..cfg.Tracks[i]]:[new(0,90,0,350,1000)]);
+        return cfg.Rules.Length-1;
+    }
+
     void ScenarioList(StackPanel host){
         var picker=new ComboBox{MinWidth=185,MaxWidth=220,Padding=new Thickness(7)};
         var name=new TextBox{Width=170,MaxLength=36,Padding=new Thickness(6),ToolTip="Nom du scénario manuel"};
@@ -180,25 +189,26 @@ partial class PanelWindow {
         void Add(bool duplicate){
             int i=picker.SelectedIndex;
             string value=name.Text.Trim();
-            if(value.Length==0 || cfg.Rules.Any(r=>r.Name.Equals(value,StringComparison.OrdinalIgnoreCase))){
+            if(!CanCreateScenario(value)){
                 log.Text="Saisissez un nouveau nom dans le champ à droite du scénario.";return;
             }
-            cfg.Rules=[..cfg.Rules,new(value,0,90)];
-            cfg.Tracks.Add(duplicate?[..cfg.Tracks[i]]:[new(0,90,0,350,1000)]);
-            name.Clear();Select(cfg.Rules.Length-1);
+            name.Clear();Select(CreateScenario(value,duplicate?i:null));
         }
         void Delete(){
             int i=picker.SelectedIndex;
             if(i<6){log.Text="Les six déclencheurs Windows sont conservés.";return;}
             if(MessageBox.Show(this,$"Supprimer « {cfg.Rules[i].Name} » ?","Scénarios",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
             cfg.Rules=cfg.Rules.Where((_,k)=>k!=i).ToArray();
+            cfg.Graphs=cfg.Graphs.Where(k=>k.Key!=i).ToDictionary(k=>k.Key>i?k.Key-1:k.Key,k=>k.Value);
             cfg.Tracks.RemoveAt(i);Select(i-1);
         }
         host.Children.Add(Row(picker,Label("Nom"),name,Btn("Créer",()=>Add(false)),Btn("Dupliquer",()=>Add(true)),Btn("Retirer",Delete,"#96461C")));
+        host.Children.Add(Btn("Ouvrir l’éditeur de graphe",()=>Select(GraphEditor(picker.SelectedIndex))));
         host.Children.Add(editor);Select(0);
     }
 
     bool TestStudio(){
+        GraphEditor(3,true);
         if(thumbnails.Count!=24 || cfg.Tracks.Count!=6)return false;
         cfg.Tracks[0]=[new(8,75,0,350,6000),new(2,75,0,350,0)];
         EditStep(0,1);
