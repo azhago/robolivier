@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robolivier Studio · Guide de prise en main</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#192638;font:17px/1.6 "Segoe UI",sans-serif}header{background:#101624;color:white;padding:44px max(5%,(100% - 1120px)/2)}header strong{color:#74ebc8;letter-spacing:.08em}h1,h2,h3{line-height:1.16}h1{font-size:clamp(34px,5vw,58px);margin:18px 0}header p{max-width:680px;color:#cad6e6}main{display:grid;grid-template-columns:205px minmax(0,1fr);gap:42px;width:90%;max-width:1120px;margin:32px auto}nav{position:sticky;top:24px;align-self:start}a{color:#096952;text-underline-offset:4px}nav a{display:block;padding:9px 0;font-weight:600;text-decoration:none}nav a:hover{text-decoration:underline}section{margin-bottom:48px;scroll-margin:20px}h2{font-size:30px;margin:8px 0 20px}li{margin:9px 0}figure{margin:22px 0}img{display:block;width:100%;border-radius:12px;background:#101624}figcaption{font-size:14px;color:#425471;margin-top:8px}aside{border-left:4px solid #129875;background:#e1f4ef;padding:15px 20px}summary{cursor:pointer;font-weight:600}details{padding:14px;border-bottom:1px solid #ccd5e2}button{background:#71e6c6;color:#102334;border:none;border-radius:8px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}header a{color:white;margin-right:22px}figure a{display:block;cursor:zoom-in}dialog{border:none;background:#101624;padding:10px;width:min(95vw,1250px);border-radius:14px}dialog::backdrop{background:#080f1ddb}dialog button{margin-bottom:8px}dialog img{max-height:80vh;object-fit:contain}
+@media(max-width:800px){main{display:block}nav{position:static;margin-bottom:32px}nav a{display:inline-block;margin-right:15px}header{padding:25px 5%}}
+@media print{nav,button,dialog,header a{display:none}main{display:block;width:100%}header{background:white;color:black;padding:0}header p,header strong{color:black}figure{break-inside:avoid}img{max-height:14cm;object-fit:contain}h2,h3{break-after:avoid}}
+</style></head>
+<body id="haut"><header><strong>ROBOLIVIER STUDIO · 1.0.0</strong><h1>Votre premier scénario</h1>
+<p>Faites apparaître un regard surpris, tourner la tête et bouger les bras en même temps. Commencez en simulation, puis essayez le mouvement sur le robot.</p>
+<a href="https://github.com/azhago/robolivier/releases/tag/v1.0.0">Téléchargements</a><button onclick="window.print()">Imprimer / PDF</button></header>
+<main><nav aria-label="Sommaire"><a href="#debut">Prise en main</a><a href="#connexion">USB et Bluetooth</a><a href="#galerie">Expressions</a><a href="#scenario">Créer un scénario</a><a href="#graphe">Relier les blocs</a><a href="#profils">Personnalités</a><a href="#aide">Dépannage</a></nav><article>
+<section id="debut"><h2>Prise en main</h2><p>Lancez <b>Robolivier-Studio-win-x64.exe</b>. Le mode Simulation est disponible dès l’ouverture. Choisissez une expression et cliquez sur <b>Aperçu PC</b>. Les yeux s’animent en haut de la fenêtre.</p>
+<figure><a href="pilotage.png"><img src="pilotage.png" alt="Le bandeau indique le mode actif. Les réglages de la tête et des bras se trouvent sous Expression."></a><figcaption>Le bandeau indique le mode actif. Les réglages de la tête et des bras se trouvent sous Expression.</figcaption></figure>
+<aside>Vous pouvez suivre tout le tutoriel sans matériel. Cliquez sur une capture pour l’agrandir. Échap ferme la vue agrandie.</aside></section>
+<section id="connexion"><h2>Connecter le robot</h2><p>Pour préparer la carte, consultez le <a href="https://github.com/azhago/robolivier#flasher-lesp32-par-usb">câblage et la procédure de flash</a>.</p>
+<ul><li><b>USB</b> · Branchez l’ESP32, cliquez sur Actualiser, sélectionnez son port USB puis Connexion.</li><li><b>Bluetooth</b> · Alimentez le robot, cliquez sur Bluetooth et associez Robolivier dans Windows si nécessaire. PIN éventuel <b>1234</b>. Actualisez, sélectionnez le port BT <b>sortant</b> et cliquez sur Connexion.</li></ul>
+<p>Attendez <b>Connecté</b>. Cliquez sur <b>Afficher sur le robot</b> pour envoyer l’expression et la position de tête. Cette commande arrête les bras.</p>
+<h3>Tester les moteurs</h3><p>Dégagez les pièces mobiles. Dans Pilotage, le curseur de tête agit immédiatement entre −30 et +30. Cliquez sur <b>En face</b> pour revenir au centre. Réglez les bras à <b>10</b> pendant <b>1 000 ms</b> puis cliquez sur <b>Actionner les bras</b>.</p><aside>La vitesse 0 correspond au mouvement le plus lent. La vitesse 60 est la plus rapide. <b>STOP</b> suspend les scénarios et relâche les servos si le robot est connecté. Prévoyez une coupure physique en cas de perte de liaison.</aside></section>
+<section id="galerie"><h2>Choisir une expression</h2><p>Ouvrez <b>Galerie</b> et cliquez sur une des 24 vignettes pour lancer un aperçu de six secondes. Repérez <b>Surprise</b> pour le tutoriel. Pour la transmettre au robot, sélectionnez-la dans Pilotage.</p>
+<figure><a href="galerie.png"><img src="galerie.png" alt="La galerie permet de comparer les animations avant de les intégrer au scénario."></a><figcaption>La galerie permet de comparer les animations avant de les intégrer au scénario.</figcaption></figure></section>
+<section id="scenario"><h2>Créer un scénario manuel</h2><ol><li>Dans <b>Scénarios</b>, cliquez sur <b>Ouvrir l’éditeur de graphe</b>.</li><li>En haut, saisissez <b>Bonjour</b> dans Nouveau nom, puis cliquez sur <b>+ Créer</b>. Choisissez un nom unique.</li><li>Gardez le bloc Départ. Sélectionnez le bloc Étape créé automatiquement puis cliquez sur <b>Supprimer le bloc</b>. Vous allez construire chaque action séparément.</li></ol>
+<figure><a href="scenarios.png"><img src="scenarios.png" alt="La liste permet aussi d’ouvrir un scénario existant. Dupliquer crée une copie de sa séquence d’étapes."></a><figcaption>La liste permet aussi d’ouvrir un scénario existant. Dupliquer crée une copie de sa séquence d’étapes.</figcaption></figure></section>
+<section id="graphe"><h2>Relier trois actions en parallèle</h2>
+<p>Ajoutez les quatre blocs ci-dessous avec les boutons de gauche. Faites glisser chaque bloc pour le placer. Cliquez dessus pour afficher ses propriétés à droite.</p>
+<ol><li><b>Expression</b> · Choisissez Surprise et une durée de 1 000 ms. L’aperçu du bloc s’anime dans les propriétés.</li><li><b>Tête</b> · Réglez la position à −30° et la durée à 1 000 ms.</li><li><b>Bras</b> · Sélectionnez la vitesse 10 et une impulsion de 1 000 ms.</li><li><b>Repos</b> · Gardez 1 000 ms pour la pose finale.</li></ol>
+<figure><a href="graphe.png"><img src="graphe.png" alt="Exemple sur le déclencheur Message Teams. Dans votre scénario manuel, le bloc Départ porte le nom Bonjour."></a><figcaption>Exemple sur le déclencheur Message Teams. Dans votre scénario manuel, le bloc Départ porte le nom Bonjour.</figcaption></figure>
+<p>Cliquez sur le point droit de <b>Départ</b>, puis sur le point gauche d’<b>Expression</b>. Recommencez depuis Départ vers Tête, puis depuis Départ vers Bras. Reliez enfin la sortie de chacune des trois actions à l’entrée de Repos. Vous obtenez <b>six liens</b>.</p>
+<p>Un clic droit sur un trait le supprime. <b>Annuler</b> restaure la dernière modification. Faites glisser les séparateurs verticaux pour élargir les panneaux ou cliquez sur <b>Ajuster à la vue</b>.</p>
+<h3>Vérifier et jouer</h3><ol><li>Cliquez sur <b>Simuler</b>. Les trois actions doivent démarrer ensemble. La pose de repos suit après une seconde. L’aperçu indique les consignes envoyées aux servos. Le déplacement se vérifie sur le robot.</li><li>Cliquez sur <b>Enregistrer</b>. Pour retrouver le graphe, sélectionnez Bonjour dans la liste Scénario.</li><li>Une fois connecté, cliquez sur <b>Jouer sur le robot</b>. Gardez Studio ouvert pendant la lecture.</li></ol>
+<aside>Chaque groupe attend sa plus longue action. Un bloc Tête ou Bras placé en parallèle d’une Étape remplace son réglage correspondant. Réservez le bloc Repos à la suite du groupe. Deux commandes de tête différentes doivent se suivre.</aside></section>
+<section id="profils"><h2>Personnalités et automatismes</h2><p>Dans <b>Personnalités</b>, sélectionnez un profil, réglez l’intervalle et les poids des expressions, puis essayez <b>Aperçu PC</b>. Un poids nul exclut une expression. Si tous les poids sont nuls, Observation prend le relais.</p>
+<figure><a href="profils.png"><img src="profils.png" alt="Le profil Compagnon propose des expressions spontanées. Les poids sont relatifs."></a><figcaption>Le profil Compagnon propose des expressions spontanées. Les poids sont relatifs.</figcaption></figure>
+<p><b>Laisser le robot autonome et déconnecter</b> transmet les réglages des yeux à la carte jusqu’au redémarrage ou à une nouvelle commande. Les déclencheurs Windows nécessitent une connexion au PC.</p>
+<p>Pour utiliser les six règles Windows, cochez <b>Scénarios actifs</b>. Bienvenue se lance à l’activation. Les alertes Outlook et Teams nécessitent en plus une identité d’application Windows et l’autorisation des notifications. Suivez la <a href="https://github.com/azhago/robolivier#outlook-et-teams">procédure dédiée</a>.</p></section>
+<section id="aide"><h2>Dépannage</h2>
+<details open><summary>Le robot reste immobile</summary>Vérifiez la mention Connecté, quittez l’aperçu et utilisez Jouer sur le robot. Fermez les anciennes fenêtres de Studio et les moniteurs série qui pourraient occuper le port.</details>
+<details open><summary>Windows propose deux ports Bluetooth</summary>Dans les paramètres Bluetooth avancés, choisissez le port sortant de Robolivier. Les numéros sont propres à chaque PC. Sur le montage de test, COM4 était l’USB et COM5 la liaison sans fil.</details>
+<details open><summary>Le graphe refuse de démarrer</summary>Vérifiez les connexions depuis Départ, retirez les boucles et reliez les blocs isolés. Réservez les durées nulles à la dernière pose. Séparez les blocs de même type en étapes successives.</details>
+<details open><summary>Où est enregistré mon profil ?</summary>Studio utilise <code>%LOCALAPPDATA%\Robolivier\profil.json</code>. Fermez Studio avant de copier ce fichier pour une sauvegarde.</details></section>
+<a href="#haut">Retour au début ↑</a></article></main>
+<dialog><button>Fermer</button><img alt=""></dialog>
+<script>
+const viewer=document.querySelector('dialog');
+document.querySelectorAll('figure a').forEach(link=>link.onclick=event=>{
+ if(!viewer.showModal)return;
+ event.preventDefault();
+ const image=viewer.querySelector('img');
+ image.src=link.querySelector('img').src;
+ image.alt=link.querySelector('img').alt;
+ viewer.showModal();
+});
+viewer.querySelector('button').onclick=()=>viewer.close();
+</script></body></html>

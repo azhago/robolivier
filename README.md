@@ -1,12 +1,75 @@
-# Robolivier • Première utilisation
+# Robolivier Studio
 
-Application Windows et firmware ESP32 pour piloter un robot à écran OLED SSD1306 et deux servos via Bluetooth ou USB.
+Pilotez les yeux, la tête et les bras d’un robot ESP32 depuis Windows, par USB ou Bluetooth. L’éditeur de scénarios permet de synchroniser les mouvements et les 24 expressions animées.
+
+## Téléchargements
+
+[Release v1.0.0](https://github.com/azhago/robolivier/releases/tag/v1.0.0) · [Guide illustré à télécharger](https://github.com/azhago/robolivier/releases/download/v1.0.0/Guide-Robolivier-Studio.html)
+
+| Fichier | Utilisation |
+| --- | --- |
+| [Robolivier Studio pour Windows x64](https://github.com/azhago/robolivier/releases/download/v1.0.0/Robolivier-Studio-win-x64.exe) | Exécutable autonome pour Windows 10 version 2004 ou plus récent. Double-cliquez pour démarrer. |
+| [Firmware ESP32 classique · 4 Mo](https://github.com/azhago/robolivier/releases/download/v1.0.0/Robolivier-ESP32-4MB.factory.bin) | Image complète à écrire à l’adresse `0x0` par USB. |
+| [Licence OliEyes](https://github.com/azhago/robolivier/releases/download/v1.0.0/OliEyes-LICENSE.txt) | À conserver avec les fichiers distribués. |
+
+**Pour essayer sans robot**, ouvrez **Galerie**, choisissez une expression puis ouvrez **Scénarios → Ouvrir l’éditeur de graphe → Simuler**. Le [guide HTML](docs/index.html) est aussi disponible avec ses captures dans le dossier `docs`.
 
 ![Les 24 expressions animées de Robolivier](Galerie.gif)
 
-Après clonage, suivre la section [Recompiler](#recompiler) pour générer l’exécutable Windows. Les images d’aperçu sont incluses dans `pc/eyes.bin`.
+## Composants
 
-Ouvrir **dist\Robolivier.exe** sur Windows x64 (Windows 10 version 2004 ou plus récent). La galerie et les aperçus fonctionnent sans ESP32. Pour la connexion réelle, flasher le nouveau firmware ROBOLIVIER2. Les anciennes commandes ne permettent pas de jouer les 24 animations.
+| Quantité | Composant | Caractéristiques du montage |
+| --- | --- | --- |
+| 1 | Carte ESP32 classique | Format D1 Mini ESP32, flash 4 Mo, Bluetooth classique SPP et port USB série. La carte testée utilise un CH9102. |
+| 1 | Écran OLED I²C | SH1106, 128 × 64 pixels, adresse `0x3C`, module compatible 3,3 V |
+| 1 | Servomoteur de tête | Positionnel 180° |
+| 1 | Servomoteur des bras | Rotation continue 360°, neutre à 1 500 µs |
+| 1 | Alimentation régulée des servos | 5 V si les deux modèles acceptent 5 V. Dimensionner pour la somme de leurs courants de blocage. |
+| 1 jeu | Raccordement | Câble USB de données, fils, connecteurs et coupure d’alimentation des servos |
+
+Pour le fonctionnement sans PC branché en USB, prévoyez aussi une alimentation adaptée à la carte ESP32. Les références exactes des servos et leur courant de blocage sont à relever sur leurs fiches techniques.
+
+## Branchement
+
+Câbler hors tension. Repérer les marquages **IO** sur la carte, en particulier les deux rangées de broches du modèle D1 Mini.
+
+| Composant | Fil ou borne | Raccordement |
+| --- | --- | --- |
+| OLED | VCC / GND | 3V3 / GND de la carte pour le module 3,3 V |
+| OLED | SDA | GPIO21 |
+| OLED | SCL | GPIO22 |
+| Tête | Signal | GPIO25 |
+| Bras | Signal | GPIO26 |
+| Deux servos | Alimentation positive | + de l’alimentation régulée des servos |
+| Deux servos | Masse | − de cette alimentation, relié aussi au GND de l’ESP32 |
+
+**Masse commune obligatoire.** Garder les servos hors du rail 3V3. Avec la carte alimentée par USB, garder le positif de l’alimentation externe sur les servos. Vérifier la polarité sur les connecteurs. STOP dépend de la liaison et relâche les servos. Soutenir la tête si elle risque de tomber.
+
+## Flasher l’ESP32 par USB
+
+1. Télécharger le fichier `Robolivier-ESP32-4MB.factory.bin`. Sauvegarder le contenu à conserver sur la carte. L’image complète remplace le programme et peut effacer les associations Bluetooth.
+2. Couper l’alimentation des servos. Fermer Robolivier et tout moniteur série. Brancher la carte au PC avec le câble de données.
+3. Dans **Gestionnaire de périphériques → Ports (COM et LPT)**, identifier le port USB en débranchant puis rebranchant la carte. Ici, c’est **COM4**. Les ports Bluetooth servent au pilotage.
+4. Installer [uv](https://docs.astral.sh/uv/getting-started/installation/) si nécessaire. Ouvrir PowerShell dans le dossier du fichier téléchargé et adapter `COM4` dans les deux commandes.
+
+```powershell
+uvx --from esptool==4.8.1 esptool --chip esp32 --port COM4 flash_id
+uvx --from esptool==4.8.1 esptool --chip esp32 --port COM4 write_flash 0x0 .\Robolivier-ESP32-4MB.factory.bin
+```
+
+La première commande permet de vérifier la puce et la taille de flash avant d’exécuter la seconde. Utiliser cette image sur un **ESP32 classique de 4 Mo**. En cas de blocage sur `Connecting`, maintenir BOOT, appuyer brièvement sur EN/RST puis relâcher BOOT dès la détection. Attendre la vérification de l’écriture et le redémarrage. [Référence esptool 4](https://docs.espressif.com/projects/esptool/en/release-v4/esp32/esptool/basic-commands.html)
+
+5. Vérifier que les yeux s’animent. Dans **Pilotage**, cliquer sur **Actualiser**, sélectionner le port USB et cliquer sur **Connexion**. Attendre **Connecté**. Le protocole utilise `115200` bauds et la réponse `ROBOLIVIER2` à `HELLO`.
+6. Tester une expression. Couper les alimentations avant de raccorder les servos puis faire les premiers essais sans charge mécanique.
+
+## Bluetooth sans câble
+
+1. Alimenter le robot et associer **Robolivier** dans les paramètres Bluetooth de Windows. Saisir `1234` si un PIN est demandé. Le PC doit prendre en charge le Bluetooth classique SPP.
+2. Dans les paramètres Bluetooth avancés de Windows, repérer le port série **sortant** associé à Robolivier. Sur le PC de test, le port sortant était COM5 et le port entrant COM6. Les numéros varient.
+3. Dans Studio, cliquer sur **Bluetooth** ou **Actualiser**, choisir le port sortant et cliquer sur **Connexion**. Le logo Bluetooth apparaît brièvement sur l’OLED à l’ouverture de la liaison. Utiliser une seule liaison à la fois.
+4. En cas d’échec, déconnecter les autres clients du robot, vérifier le port sortant et le pilote de la radio Windows. Sur le PC testé, l’association a réussi avec l’adaptateur Intel après un échec avec le Realtek.
+
+Le programme vérifie l’identité au démarrage de la liaison. Après une coupure, se reconnecter manuellement. La liaison ne comporte pas d’authentification applicative. Réserver les essais à un environnement maîtrisé.
 
 ## Studio OliEyes
 
@@ -18,46 +81,7 @@ Ouvrir **dist\Robolivier.exe** sur Windows x64 (Windows 10 version 2004 ou plus 
 
 Les formes de base proviennent de [OliEyes, exemple SSD1306](https://github.com/Oliray-ka/OliEyes/blob/665408c4b4f7f88bb09f3bb7d1d11fbbe822883d/examples/SSD1306_i12C.ino), copyright 2026 Oliray, licence MIT dans src/OliEyes-LICENSE.txt. Les mouvements et le rendu des effets sont adaptés dans src/Animation.h.
 
-## Avant de brancher les servos
-
-Le binaire fourni suppose un ESP32-WROOM-32 classique avec flash 4 Mo. Vérifier la carte et les fils hors tension.
-
-| Composant | Connexion prévue |
-|---|---|
-| SSD1306 I²C 128 × 64, adresse 0x3C | SDA GPIO21, SCL GPIO22, logique 3,3 V |
-| Signal tête 180° | GPIO18 |
-| Signal bras à rotation continue | GPIO19 |
-
-Adapter les constantes en haut de src/main.cpp si nécessaire puis recompiler. Alimenter les servos avec une alimentation adaptée à leurs spécifications et au courant de blocage des deux moteurs, masse commune avec l’ESP32. Ne pas les alimenter depuis le 3,3 V de la carte. Prévoir une coupure physique de leur alimentation. Le bouton STOP dépend de la liaison et relâche les servos, la tête peut retomber.
-
-## Premier transfert par USB
-
-Le flash remplace le programme de la carte. Sauvegarder au préalable tout contenu à conserver. Débrancher l’alimentation des servos. Fermer tout moniteur série. Depuis le dossier du projet sur ce PC, remplacer COM5 par le port USB réel.
-
-~~~powershell
-.\.pioenv\Scripts\pio.exe run -t upload --upload-port COM5
-~~~
-
-Autre possibilité avec esptool 4 et l’image complète fournie, si le câblage correspond.
-
-~~~powershell
-esptool.py --chip esp32 --port COM5 write_flash 0x0 Robolivier-ESP32.bin
-~~~
-
-Vérifier que les yeux clignent. Pour essayer par USB, choisir ce port dans l’application et cliquer sur Connexion. Utiliser une seule liaison à la fois.
-
-## Bluetooth sans câble
-
-1. Alimenter la carte indépendamment du PC. Dans les paramètres Bluetooth de Windows, ajouter **Robolivier**.
-2. Repérer le port COM **sortant** du service série Bluetooth dans les paramètres Bluetooth avancés. Le PC doit prendre en charge Bluetooth classique SPP.
-3. Dans Pilotage, cliquer sur Actualiser, choisir ce port puis Connexion. Attendre « Connecté ». La connexion seule ne lance aucun mouvement. Le programme vérifie l’identité au démarrage de la liaison, sans surveillance permanente ni reconnexion automatique.
-4. Essayer les servos sans charge mécanique. La tête démarre à 90°, plage logicielle initiale 60–120°. Dans Réglages, tester le neutre des bras à 1 500 µs. Ajuster par petits pas et retester jusqu’à immobilité. Si le servo continue à tourner, couper son alimentation. Essayer ensuite une impulsion courte à faible vitesse. La durée est limitée à 2 s par commande. Le sens dépend du montage.
-
-La liaison ne comporte pas d’authentification applicative. Réserver les essais à un environnement maîtrisé.
-
 ## Automatisations
-
-La tête pivote horizontalement. Les angles négatifs tournent vers la gauche du robot, les positifs vers sa droite. 0° correspond à la position de face (servo à 90°). Les boutons Gauche et Droite demandent 30° de rotation sans lancer les bras. Les limites du servo restent prioritaires. Si le montage inverse le mouvement, cocher **Inverser gauche et droite** dans Réglages. Ce choix vaut aussi pour les scénarios. Par défaut, le robot endormi regarde à 15° vers sa gauche.
 
 Cocher **Scénarios actifs** après connexion pour jouer Bienvenue. Garder la fenêtre ouverte ou réduite. Après cinq minutes sans clavier ni souris le robot s’endort, puis sourit au retour. Le rappel de pause arrive après 50 minutes hors veille. Les réglages sont enregistrés à la fermeture ou par le bouton Enregistrer dans le profil local Robolivier\profil.json sous LocalAppData.
 
@@ -65,7 +89,7 @@ Chaque règle possède une expression, un angle, une vitesse signée, une durée
 
 ### Outlook et Teams
 
-Pour donner une identité Windows à l’application, fermer l’exécutable et enregistrer le dossier dist à son emplacement définitif. Cette installation locale non signée nécessite un poste autorisant le mode développeur. Depuis Windows PowerShell dans le dossier du projet, si ce mode est autorisé et déjà actif, exécuter
+Depuis les sources, suivre la section Recompiler pour générer le dossier dist avec son manifeste. Pour donner une identité Windows à l’application, fermer l’exécutable et enregistrer le dossier dist à son emplacement définitif. Cette installation locale non signée nécessite un poste autorisant le mode développeur. Depuis Windows PowerShell dans le dossier du projet, si ce mode est autorisé et déjà actif, exécuter
 
 ~~~powershell
 Add-AppxPackage -Register (Resolve-Path .\dist\AppxManifest.xml).Path
